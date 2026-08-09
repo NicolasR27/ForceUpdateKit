@@ -55,7 +55,7 @@ struct UpdateCheckModifier: ViewModifier {
 extension View {
     /// Check the App Store for a newer version and show a dismissible banner
     /// when one is available. Zero configuration — uses the app's own bundle
-    /// identifier via the iTunes lookup API.
+    /// identifier via the App Store lookup endpoint.
     ///
     /// ```swift
     /// ContentView()

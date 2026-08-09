@@ -47,7 +47,7 @@ public actor RemoteJSONVersionChecker: VersionChecking {
 
 // MARK: - App Store Lookup Checker
 
-/// Checks the app version against the App Store using the iTunes Search API.
+/// Checks the app version against the App Store lookup endpoint.
 ///
 /// Zero infrastructure needed — queries Apple's public API using the app's
 /// own bundle identifier by default.
@@ -117,7 +117,7 @@ public actor AppStoreLookupChecker: VersionChecking {
     }
 }
 
-/// Response model for the iTunes Search API lookup endpoint.
+/// Response model for the App Store lookup endpoint.
 private struct AppStoreLookupResponse: Codable {
     let resultCount: Int
     let results: [AppStoreLookupResult]
