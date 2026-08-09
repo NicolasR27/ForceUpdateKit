@@ -7,9 +7,15 @@ struct UpdateCheckModifier: ViewModifier {
     private let appearance: UpdateAppearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(manager: UpdateManager, appearance: UpdateAppearance) {
-        _updateManager = State(wrappedValue: manager)
-        self.appearance = appearance
+    init(options: UpdateOptions) {
+        _updateManager = State(
+            wrappedValue: UpdateManager(
+                checker: options.checker,
+                frequency: options.frequency,
+                storeURL: options.storeURL
+            )
+        )
+        self.appearance = options.appearance
     }
 
     func body(content: Content) -> some View {
@@ -53,59 +59,13 @@ struct UpdateCheckModifier: ViewModifier {
 }
 
 extension View {
-    /// Check the App Store for a newer version and show a dismissible banner
-    /// when one is available. Zero configuration — uses the app's own bundle
-    /// identifier via the App Store lookup endpoint.
+    /// Check for updates and present the built-in update UI.
     ///
     /// ```swift
     /// ContentView()
-    ///     .checkForUpdates()
+    ///     .checkForUpdates(options: UpdateOptions(configURL: configURL))
     /// ```
-    ///
-    /// - Note: The App Store lookup cannot distinguish mandatory from optional
-    ///   updates, so every update is a soft (dismissible) prompt. For hard
-    ///   blocks, use ``checkForUpdates(configURL:frequency:appearance:)``.
-    public func checkForUpdates(
-        frequency: UpdateCheckFrequency = .daily,
-        appearance: UpdateAppearance = UpdateAppearance()
-    ) -> some View {
-        checkForUpdates(checker: AppStoreLookupChecker(), frequency: frequency, appearance: appearance)
-    }
-
-    /// Check a remote JSON config you host and show a blocking screen for
-    /// versions below `minimumVersion`, or a dismissible banner for versions
-    /// below `recommendedVersion`.
-    ///
-    /// ```swift
-    /// ContentView()
-    ///     .checkForUpdates(configURL: URL(string: "https://example.com/app-config.json")!)
-    /// ```
-    ///
-    /// Expected JSON format: see ``RemoteVersionConfig``.
-    public func checkForUpdates(
-        configURL: URL,
-        frequency: UpdateCheckFrequency = .daily,
-        appearance: UpdateAppearance = UpdateAppearance()
-    ) -> some View {
-        checkForUpdates(
-            checker: RemoteJSONVersionChecker(url: configURL),
-            frequency: frequency,
-            appearance: appearance
-        )
-    }
-
-    /// Check for updates using a custom ``VersionChecking`` implementation.
-    public func checkForUpdates(
-        checker: any VersionChecking,
-        frequency: UpdateCheckFrequency = .daily,
-        storeURL: URL? = nil,
-        appearance: UpdateAppearance = UpdateAppearance()
-    ) -> some View {
-        modifier(
-            UpdateCheckModifier(
-                manager: UpdateManager(checker: checker, frequency: frequency, storeURL: storeURL),
-                appearance: appearance
-            )
-        )
+    public func checkForUpdates(options: UpdateOptions = UpdateOptions()) -> some View {
+        modifier(UpdateCheckModifier(options: options))
     }
 }

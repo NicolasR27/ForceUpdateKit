@@ -30,7 +30,7 @@ struct MyApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .checkForUpdates()
+                .checkForUpdates(options: UpdateOptions())
         }
     }
 }
@@ -56,7 +56,9 @@ Use it like this:
 
 ```swift
 ContentView()
-    .checkForUpdates(configURL: URL(string: "https://example.com/app-config.json")!)
+    .checkForUpdates(
+        options: UpdateOptions(configURL: URL(string: "https://example.com/app-config.json")!)
+    )
 ```
 
 Behavior:
@@ -72,12 +74,14 @@ Only `minimumVersion` and `minimumVersionMessage` are required.
 ```swift
 ContentView()
     .checkForUpdates(
-        configURL: configURL,
-        appearance: UpdateAppearance(
-            tint: .orange,
-            title: "Update Required",
-            updateButtonTitle: "Update Now",
-            laterButtonTitle: "Later"
+        options: UpdateOptions(
+            configURL: configURL,
+            appearance: UpdateAppearance(
+                tint: .orange,
+                title: "Update Required",
+                updateButtonTitle: "Update Now",
+                laterButtonTitle: "Later"
+            )
         )
     )
 ```
@@ -100,7 +104,8 @@ struct SettingsView: View {
 
 ## API
 
-- `checkForUpdates(...)`
+- `checkForUpdates(options:)`
+- `UpdateOptions`
 - `UpdateManager`
 - `RemoteJSONVersionChecker`
 - `AppStoreLookupChecker`
