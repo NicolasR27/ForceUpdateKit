@@ -87,7 +87,11 @@ public actor AppStoreLookupChecker: VersionChecking {
             URLQueryItem(name: "country", value: countryCode),
         ]
 
-        let (data, response) = try await session.data(from: components.url!)
+        guard let url = components.url else {
+            throw VersionCheckError.invalidResponse
+        }
+
+        let (data, response) = try await session.data(from: url)
 
         guard let httpResponse = response as? HTTPURLResponse,
               (200...299).contains(httpResponse.statusCode) else {

@@ -45,6 +45,10 @@ func makeDefaults() -> UserDefaults {
         #expect(AppVersion(string: "banana") == nil)
         #expect(AppVersion(string: "1") == nil)
         #expect(AppVersion(string: "") == nil)
+        #expect(AppVersion(string: "1.two.3") == nil)
+        #expect(AppVersion(string: "1.2.3.4") == nil)
+        #expect(AppVersion(string: "1..3") == nil)
+        #expect(AppVersion(string: "1.-2.3") == nil)
     }
 
     @Test func comparesNumericallyNotLexicographically() {

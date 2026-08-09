@@ -24,16 +24,18 @@ public struct AppVersion: Sendable, Codable, Hashable {
     /// Parse from a version string like "2.1.3" or "2.1".
     /// Returns nil if the string cannot be parsed.
     public init?(string: String) {
-        let components = string
+        let parts = string
             .trimmingCharacters(in: .whitespacesAndNewlines)
-            .split(separator: ".")
-            .compactMap { Int($0) }
+            .split(separator: ".", omittingEmptySubsequences: false)
 
-        guard components.count >= 2 else { return nil }
+        guard (2...3).contains(parts.count) else { return nil }
+
+        let components = parts.compactMap { Int($0) }
+        guard components.count == parts.count, components.allSatisfy({ $0 >= 0 }) else { return nil }
 
         self.major = components[0]
         self.minor = components[1]
-        self.patch = components.count >= 3 ? components[2] : 0
+        self.patch = components.count == 3 ? components[2] : 0
     }
 
     /// The current app version from the main bundle's `CFBundleShortVersionString`.
