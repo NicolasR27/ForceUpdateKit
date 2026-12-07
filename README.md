@@ -102,9 +102,32 @@ struct SettingsView: View {
 }
 ```
 
+## Server-Triggered Updates
+
+When your API refuses an old build (for example `HTTP 426 Upgrade Required`),
+own the manager and block from the network layer:
+
+```swift
+@MainActor enum AppUpdates {
+    static let manager = UpdateManager(checker: AppStoreLookupChecker(), storeURL: storeURL)
+}
+
+ContentView()
+    .checkForUpdates(manager: AppUpdates.manager)
+
+// Wherever a response comes back:
+if http.statusCode == 426 {
+    AppUpdates.manager.requireUpdate(message: "This version is no longer supported.")
+}
+```
+
+The block can't be skipped and holds for the rest of the session; no later
+check clears it.
+
 ## API
 
 - `checkForUpdates(options:)`
+- `checkForUpdates(manager:appearance:)`
 - `UpdateOptions`
 - `UpdateManager`
 - `RemoteJSONVersionChecker`

@@ -46,6 +46,9 @@ public final class UpdateManager {
     /// Whether a check is currently in progress.
     public private(set) var isChecking = false
 
+    /// Set once the server has turned this build away; no check clears it.
+    public private(set) var isRequiredByServer = false
+
     private let checker: any VersionChecking
     private let currentVersion: AppVersion
     private let frequency: UpdateCheckFrequency
@@ -80,7 +83,7 @@ public final class UpdateManager {
     ///
     /// Respects the configured `frequency`. Use `checkNow()` to force a check.
     public func checkIfNeeded() async {
-        guard shouldCheck() else { return }
+        guard !isRequiredByServer, shouldCheck() else { return }
         await checkNow()
     }
 
@@ -89,6 +92,7 @@ public final class UpdateManager {
     /// On network failure the requirement resets to `.none` — the user is
     /// never blocked because a check couldn't complete.
     public func checkNow() async {
+        guard !isRequiredByServer else { return }
         isChecking = true
         defer { isChecking = false }
 
@@ -96,6 +100,8 @@ public final class UpdateManager {
             let result = try await checker.checkForUpdate(currentVersion: currentVersion)
             recordCheckTime()
 
+            // The server may have turned the build away while this check ran.
+            guard !isRequiredByServer else { return }
             // If the user skipped this specific soft update version, stay quiet.
             if case .softUpdate(let version, _, _) = result, isVersionSkipped(version) {
                 requirement = .none
@@ -103,8 +109,22 @@ public final class UpdateManager {
                 requirement = result
             }
         } catch {
+            guard !isRequiredByServer else { return }
             requirement = .none
         }
+    }
+
+    /// Block the app now because the server refused this build — an
+    /// `HTTP 426 Upgrade Required` from any call. Ignores the check
+    /// frequency, can't be skipped, and holds for the rest of the session.
+    ///
+    /// - Parameters:
+    ///   - message: The copy under the title on the blocking screen.
+    ///   - storeURL: Where the update button goes; falls back to the
+    ///     `storeURL` passed at init.
+    public func requireUpdate(message: String, storeURL: URL? = nil) {
+        isRequiredByServer = true
+        requirement = .hardUpdate(version: currentVersion, message: message, storeURL: storeURL ?? fallbackStoreURL)
     }
 
     /// Mark the current soft update version as skipped.

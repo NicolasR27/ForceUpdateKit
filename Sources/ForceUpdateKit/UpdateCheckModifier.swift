@@ -8,14 +8,19 @@ struct UpdateCheckModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(options: UpdateOptions) {
-        _updateManager = State(
-            wrappedValue: UpdateManager(
+        self.init(
+            manager: UpdateManager(
                 checker: options.checker,
                 frequency: options.frequency,
                 storeURL: options.storeURL
-            )
+            ),
+            appearance: options.appearance
         )
-        self.appearance = options.appearance
+    }
+
+    init(manager: UpdateManager, appearance: UpdateAppearance) {
+        _updateManager = State(wrappedValue: manager)
+        self.appearance = appearance
     }
 
     func body(content: Content) -> some View {
@@ -67,5 +72,17 @@ extension View {
     /// ```
     public func checkForUpdates(options: UpdateOptions = UpdateOptions()) -> some View {
         modifier(UpdateCheckModifier(options: options))
+    }
+
+    /// Present the update UI for a manager the app owns, so code outside the
+    /// view tree — a network layer that sees `HTTP 426` — can call
+    /// ``UpdateManager/requireUpdate(message:storeURL:)``.
+    ///
+    /// ```swift
+    /// ContentView()
+    ///     .checkForUpdates(manager: AppUpdates.manager)
+    /// ```
+    public func checkForUpdates(manager: UpdateManager, appearance: UpdateAppearance = UpdateAppearance()) -> some View {
+        modifier(UpdateCheckModifier(manager: manager, appearance: appearance))
     }
 }

@@ -196,4 +196,32 @@ func makeDefaults() -> UserDefaults {
         await manager.checkNow()
         #expect(manager.requirement == .none)
     }
+
+    @MainActor
+    @Test func serverRequirementBlocksAndHolds() async {
+        let checker = MockVersionChecker(error: URLError(.notConnectedToInternet))
+        let store = URL(string: "https://apps.apple.com/app/id1")!
+        let manager = UpdateManager(
+            checker: checker,
+            currentVersion: AppVersion(major: 1, minor: 0),
+            frequency: .everyLaunch,
+            storeURL: store,
+            userDefaults: makeDefaults()
+        )
+
+        manager.requireUpdate(message: "This version is no longer supported.")
+        guard case .hardUpdate(_, let message, let url) = manager.requirement else {
+            Issue.record("Expected hard update requirement")
+            return
+        }
+        #expect(message == "This version is no longer supported.")
+        #expect(url == store)
+
+        // A later check, even a failed one, can't clear it.
+        await manager.checkNow()
+        await manager.checkIfNeeded()
+        #expect(manager.isRequiredByServer)
+        #expect(checker.checkCount == 0)
+        if case .hardUpdate = manager.requirement {} else { Issue.record("Server requirement was cleared") }
+    }
 }
